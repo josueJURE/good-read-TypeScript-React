@@ -28,6 +28,7 @@ import {
   retrieveBooksPerGenre,
   retrieveBooksPerLanguage,
   retrieveBooksPerFormat,
+ deleteBook 
 } from "./retrieve-books-per-language";
 
 const formatter = new Intl.DateTimeFormat("en-UK", {
@@ -76,7 +77,7 @@ export default function DisplayBooks() {
 
   const [error, setError] = useState<string | null | undefined>(null);
   // const [Dateerro, setError] = useState<string | null>(null);
-  const [deleteBook, setDeletebook] = useState<string | null>(null);
+  const [deleteMessage, setDeleteMessage] = useState<string | null>(null);
   const [editingBook, setEditingBook] = useState<bookSchemaType | null>(null);
   const [update, setUpdate] = useState<string | null>(null);
   const [languagesList, setLanguagesList] = useState<string[]>([]);
@@ -204,36 +205,29 @@ export default function DisplayBooks() {
     console.log("2nd use effect languagesList", languagesList);
   }, [languagesList]);
 
-  const deleteBooks = async (bookId: number | undefined) => {
+  const handleDeletion = async (bookId: number | undefined) => {
+
+    if (bookId === undefined) {
+      setDeleteMessage("This book has no ID.");
+      return;
+    }
+  
+    if (!confirmBookDeletion()) return;
+
     try {
-      if (confirmBookDeletion()) {
-        const response = await fetch("/api/books", {
-          method: "DELETE",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ id: bookId }),
-        });
-        if (!response.ok) {
-          throw new Error(`Response status: ${response.status}`);
-        }
-        const data = bookDeletionSchema.parse(await response.json());
-
-        if (!data.success) {
-          setDeletebook(data.error);
-          return;
-        }
-
-        setBooks((currentBooks) =>
-          currentBooks.filter((book) => book.id !== bookId)
-        );
-        setDeletebook(data.message);
-      }
+      const { message } = await deleteBook(bookId);
+      setBooks((currentBooks) =>
+        currentBooks.filter((book) => book.id !== bookId)
+      );
+      setDeleteMessage(message);
     } catch (err) {
-      setDeletebook(
-        err instanceof z.ZodError
-          ? err.issues[0]?.message ?? "Couldn't delete book"
-          : "Couldn't delete book"
+      setDeleteMessage(
+        err instanceof Error ? err.message : "Couldn't delete book"
       );
     }
+
+
+  
   };
 
   return (
@@ -495,7 +489,7 @@ export default function DisplayBooks() {
                     </button>
                     <button
                       onClick={async () => {
-                        await deleteBooks(book.id);
+                        await handleDeletion(book.id);
                       }}
                       type="button"
                       aria-label={`Delete ${book.title}`}
@@ -509,7 +503,7 @@ export default function DisplayBooks() {
             </article>
           ))}
         </div>
-        <div>{deleteBook}</div>
+        <div>{deleteMessage}</div>
         <p role="status"></p>
         <button>Languages</button>
       </div>

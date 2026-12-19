@@ -1,4 +1,4 @@
-import { bookSchemaResponseSchema, type bookSchemaType } from "../zod-schemas";
+import { bookSchemaResponseSchema, type bookSchemaType, bookDeletionSchema  } from "../zod-schemas";
 
 export async function retrieveBooksPerLanguage(
   language: string
@@ -57,8 +57,28 @@ export async function retrieveBooksPerFormat(
   }
 
   return data.books;
+}
+
+export async function deleteBook(bookId: number | undefined): Promise<{ success: true; message: string }> {
+      const response = await fetch("/api/books", {
+            method: "DELETE",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ id: bookId }),
+          });
+          if (!response.ok) {
+            throw new Error(`Response status: ${response.status}`);
+          }
+          const data = bookDeletionSchema.parse(await response.json());
+
+          console.log("data", data)
+  
+          if (!data.success) {
+            throw new Error(data.error);
+            
+          }
+  
+          return data
+
 
   
-
-
 }
