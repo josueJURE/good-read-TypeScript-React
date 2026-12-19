@@ -19,9 +19,16 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { ChevronDownIcon } from "lucide-react";
 
+import { DropdownCheckBox } from "@/app/components/dropdown-checkbox";
+
 import { z } from "zod";
 import BookEditForm from "../components/book-edit-form";
 import { toast } from "@/components/ui/toast";
+import {
+  retrieveBooksPerGenre,
+  retrieveBooksPerLanguage,
+  retrieveBooksPerFormat,
+} from "./retrieve-books-per-language";
 
 const formatter = new Intl.DateTimeFormat("en-UK", {
   year: "2-digit",
@@ -39,7 +46,7 @@ function getDaysBetweenDates(start: Date, end: Date): number {
   );
 }
 
-function getUniqueBookValues(
+export function getUniqueBookValues(
   books: bookSchemaType[],
   field: "language" | "genre"
 ): string[] {
@@ -87,43 +94,10 @@ export default function DisplayBooks() {
     return window.confirm(`are you sure you want to delete this book`);
   }
 
-  const retrieveBooksPerLanguage = async (language: string) => {
-    const response = await fetch(
-      `/api/retrieve-per-language?language=${encodeURIComponent(language)}`,
-      {
-        method: "GET",
-        headers: { "Content-type": "application/json" },
-      }
-    );
-    if (!response.ok) {
-      throw new Error("something has gone wrong");
-    }
-
-    console.log("retrieveBooksPerLanguage triggered", retrieveBooksPerLanguage);
-
-    const data = await response.json();
-
-    console.log("Find many", data);
-
-    setBooks(data.books);
-  };
-
-  const retrieveBooksPerGenre = async (genre: string) => {
+  const handleGenreSelect = async (genre: string) => {
     setError(null);
     try {
-      const response = await fetch(
-        `/api/retrieve-per-genre?genre=${encodeURIComponent(genre)}`
-      );
-      const data = bookSchemaResponseSchema.parse(await response.json());
-
-      if (!data.success) {
-        setError(data.error);
-        return;
-      }
-      if (!response.ok) {
-        throw new Error(`Response status: ${response.status}`);
-      }
-      setBooks(data.books);
+      setBooks(await retrieveBooksPerGenre(genre));
     } catch (err) {
       setError(
         err instanceof z.ZodError
@@ -138,30 +112,10 @@ export default function DisplayBooks() {
   // Argument of type 'EventTarget & HTMLInputElement' is not assignable to parameter of type 'ChangeEvent<HTMLInputElement, Element>'.
   // Type 'EventTarget & HTMLInputElement' is missing the following properties from type 'ChangeEvent<HTMLInputElement, Element>': target, nativeEvent, currentTarget, bubbles, and 10 more.
 
-  const retrieveBooksPerFormat = async (digital: boolean) => {
+  const handleBooksPerFormat = async (digital: boolean) => {
     setError(null);
     try {
-      const response = await fetch(
-        `/api/retrieve-per-format?digital=${encodeURIComponent(digital)}`,
-        {
-          method: "GET",
-          headers: { "Content-type": "application/json" },
-        }
-      );
-
-      const data = await response.json();
-
-      if (!data.success) {
-        setError(data.error);
-        return;
-      }
-      if (!response.ok) {
-        throw new Error(`Response status: ${response.status}`);
-      }
-
-      console.log("data", data);
-
-      setBooks(data.books);
+      setBooks(await retrieveBooksPerFormat(digital));
     } catch (err) {
       setError(
         err instanceof Error ? err.message : "Could not load books by format"
@@ -221,6 +175,13 @@ export default function DisplayBooks() {
         console.log("data.books", data.books);
 
         setLanguagesList(getUniqueBookValues(data.books, "language"));
+
+        console.log(
+          "getUniqueBookValues",
+          getUniqueBookValues(data.books, "language")
+        );
+        console.log("data.books", data.books);
+
         setGenreList(getUniqueBookValues(data.books, "genre"));
       } catch (err) {
         setError(
@@ -292,12 +253,14 @@ export default function DisplayBooks() {
             <Dropdown
               label="Languages"
               options={languagesList}
-              onSelect={retrieveBooksPerLanguage}
+              onSelect={async (language) => {
+                setBooks(await retrieveBooksPerLanguage(language));
+              }}
             />
             <Dropdown
               label="Genres"
               options={genreList}
-              onSelect={retrieveBooksPerGenre}
+              onSelect={handleGenreSelect}
             />
             <DropdownMenu>
               <DropdownMenuTrigger className="inline-flex items-center gap-2 rounded-lg border border-zinc-200 bg-white px-4 py-2 text-sm font-medium shadow-xs hover:bg-zinc-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-500 dark:border-zinc-700 dark:bg-zinc-900 dark:hover:bg-zinc-800">
@@ -313,7 +276,7 @@ export default function DisplayBooks() {
                   value={format}
                   onValueChange={(value: boolean) => {
                     setFormat(value);
-                    void retrieveBooksPerFormat(value);
+                    void handleBooksPerFormat(value);
                   }}
                 >
                   {[true, false].map((option, index) => (
@@ -329,7 +292,12 @@ export default function DisplayBooks() {
               </DropdownMenuContent>
             </DropdownMenu>
             <Input onChange={(e) => searchBox(e)} />
-            {/* <Input onChange={(e) => console.log(e.currentTarget.value)} /> */}
+          </div>
+          <div>
+            <h1>Which langauge are you reading in</h1>
+            {languagesList.map((language) => (
+              <DropdownCheckBox key={language}>{language}</DropdownCheckBox>
+            ))}
           </div>
         </header>
 

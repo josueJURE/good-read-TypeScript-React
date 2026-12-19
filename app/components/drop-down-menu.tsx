@@ -8,8 +8,8 @@ import { ChevronDownIcon } from "lucide-react";
 
 
 type DropdownProps = {
-  label: string;
-  options: string[];
+  label?: string;
+  options?: string[];
   onSelect: (value: string) => Promise<void>;
 };
 
@@ -25,7 +25,7 @@ export default function Dropdown({ label, options, onSelect }: DropdownProps) {
           align="end"
           className="min-w-44 rounded-lg border border-zinc-200 bg-white p-1 text-zinc-950 shadow-md dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-50"
         >
-          {options.map((option) => (
+          {options?.map((option) => (
             <DropdownMenuItem
               onClick={() => onSelect(option)}
               key={option}
