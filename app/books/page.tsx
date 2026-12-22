@@ -28,7 +28,8 @@ import {
   retrieveBooksPerGenre,
   retrieveBooksPerLanguage,
   retrieveBooksPerFormat,
- deleteBook 
+  deleteBook,
+  searchBox,
 } from "./retrieve-books-per-language";
 
 const formatter = new Intl.DateTimeFormat("en-UK", {
@@ -124,34 +125,21 @@ export default function DisplayBooks() {
     }
   };
 
-  const searchBox = async (event: React.ChangeEvent<HTMLInputElement>) => {
-    const search = event.currentTarget.value;
-
-    console.log("search", search);
-
-    console.log("search", search);
-    const response = await fetch(
-      `/api/search-box-search?search=${encodeURIComponent(search)}`,
-      {
-        method: "GET",
-        headers: { "Content-Type": "application/json" },
-      }
-    );
-
-    // const data = await response.json();
-    const data = bookSchemaResponseSchema.parse(await response.json());
-    if (!data.success) {
-      setError(data.error);
-      return;
-    }
-
-    if (!response.ok) {
-      console.log("Sonething has gone wrong in you search box search");
-      throw new Error("Sonething has gone wrong in you search box search");
-    }
-
-    setBooks(data.books);
+  const searchBoxHanlder = async (
+    event: React.ChangeEvent<HTMLInputElement>
+  ) => {
     setError(null);
+    try {
+      const searchLetters = event.currentTarget.value;
+
+      let dataBooks = await searchBox(searchLetters);
+
+      console.log("search", searchLetters);
+      setBooks(dataBooks);
+     
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Couldn't find this book ")
+    }
   };
 
   // https://example.com/?name=Jonathan&age=18
@@ -206,12 +194,11 @@ export default function DisplayBooks() {
   }, [languagesList]);
 
   const handleDeletion = async (bookId: number | undefined) => {
-
     if (bookId === undefined) {
       setDeleteMessage("This book has no ID.");
       return;
     }
-  
+
     if (!confirmBookDeletion()) return;
 
     try {
@@ -225,9 +212,6 @@ export default function DisplayBooks() {
         err instanceof Error ? err.message : "Couldn't delete book"
       );
     }
-
-
-  
   };
 
   return (
@@ -285,7 +269,7 @@ export default function DisplayBooks() {
                 </DropdownMenuRadioGroup>
               </DropdownMenuContent>
             </DropdownMenu>
-            <Input onChange={(e) => searchBox(e)} />
+            <Input onChange={(e) => searchBoxHanlder(e)} />
           </div>
           <div>
             <h1>Which langauge are you reading in</h1>

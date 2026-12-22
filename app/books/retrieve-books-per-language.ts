@@ -82,3 +82,30 @@ export async function deleteBook(bookId: number | undefined): Promise<{ success:
 
   
 }
+
+
+export async function searchBox(param: string) {
+  const response = await fetch(
+    `/api/search-box-search?search=${encodeURIComponent(param)}`,
+    {
+      method: "GET",
+      headers: { "Content-Type": "application/json" },
+    }
+  );
+
+  // const data = await response.json();
+  const data = bookSchemaResponseSchema.parse(await response.json());
+  if (!data.success) {
+    throw new Error(data.error);
+ 
+  }
+
+  if (!response.ok) {
+    console.log("Sonething has gone wrong in you search box search");
+    throw new Error("Sonething has gone wrong in you search box search");
+  }
+
+  return data.books
+
+  
+}
