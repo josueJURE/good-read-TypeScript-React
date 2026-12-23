@@ -1,4 +1,8 @@
-import { bookSchemaResponseSchema, type bookSchemaType, bookDeletionSchema  } from "../zod-schemas";
+import {
+  bookSchemaResponseSchema,
+  type bookSchemaType,
+  bookDeletionSchema,
+} from "../zod-schemas";
 
 export async function retrieveBooksPerLanguage(
   language: string
@@ -59,45 +63,37 @@ export async function retrieveBooksPerFormat(
   return data.books;
 }
 
-export async function deleteBook(bookId: number | undefined): Promise<{ success: true; message: string }> {
-      const response = await fetch("/api/books", {
-            method: "DELETE",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ id: bookId }),
-          });
-          if (!response.ok) {
-            throw new Error(`Response status: ${response.status}`);
-          }
-          const data = bookDeletionSchema.parse(await response.json());
+export async function deleteBook(
+  bookId: number | undefined
+): Promise<{ success: true; message: string }> {
+  const response = await fetch("/api/books", {
+    method: "DELETE",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ id: bookId }),
+  });
+  if (!response.ok) {
+    throw new Error(`Response status: ${response.status}`);
+  }
+  const data = bookDeletionSchema.parse(await response.json());
 
-          console.log("data", data)
-  
-          if (!data.success) {
-            throw new Error(data.error);
-            
-          }
-  
-          return data
+  console.log("data", data);
 
+  if (!data.success) {
+    throw new Error(data.error);
+  }
 
-  
+  return data;
 }
-
 
 export async function searchBox(param: string) {
   const response = await fetch(
-    `/api/search-box-search?search=${encodeURIComponent(param)}`,
-    {
-      method: "GET",
-      headers: { "Content-Type": "application/json" },
-    }
+    `/api/search-box-search?search=${encodeURIComponent(param)}`
   );
 
   // const data = await response.json();
   const data = bookSchemaResponseSchema.parse(await response.json());
   if (!data.success) {
     throw new Error(data.error);
- 
   }
 
   if (!response.ok) {
@@ -105,7 +101,22 @@ export async function searchBox(param: string) {
     throw new Error("Sonething has gone wrong in you search box search");
   }
 
-  return data.books
+  return data.books;
+}
 
-  
+export async function getBooks() {
+  const response = await fetch("/api/books");
+  const data = bookSchemaResponseSchema.parse(await response.json());
+
+  if (!data.success) {
+    throw new Error(data.error);
+  }
+
+
+  if (!response.ok) {
+    throw new Error(`Response status: ${response.status}`);
+  }
+
+
+  return data.books;
 }

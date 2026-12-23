@@ -1,11 +1,7 @@
 "use client";
 import Image from "next/image";
 import { useEffect, useState } from "react";
-import {
-  bookSchemaResponseSchema,
-  bookDeletionSchema,
-  type bookSchemaType,
-} from "../zod-schemas";
+import { bookSchemaResponseSchema, type bookSchemaType } from "../zod-schemas";
 
 import { Input } from "@/components/ui/input";
 
@@ -30,6 +26,7 @@ import {
   retrieveBooksPerFormat,
   deleteBook,
   searchBox,
+  getBooks,
 } from "./retrieve-books-per-language";
 
 const formatter = new Intl.DateTimeFormat("en-UK", {
@@ -136,9 +133,8 @@ export default function DisplayBooks() {
 
       console.log("search", searchLetters);
       setBooks(dataBooks);
-     
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Couldn't find this book ")
+      setError(err instanceof Error ? err.message : "Couldn't find this book ");
     }
   };
 
@@ -147,31 +143,13 @@ export default function DisplayBooks() {
   // Type 'ChangeEvent<HTMLInputElement, HTMLInputElement>' is not assignable to type 'string'.
 
   useEffect(() => {
-    const fetchBooks = async () => {
+   (async () => {
       try {
-        const response = await fetch("/api/books");
-        const data = bookSchemaResponseSchema.parse(await response.json());
-        if (!data.success) {
-          setError(data.error);
-          return;
-        }
-        if (!response.ok) {
-          throw new Error(`Response status: ${response.status}`);
-        }
-
-        setBooks(data.books);
+        const booksData = await getBooks();
+        setBooks(booksData);
         setCurrentDate(new Date());
-        console.log("data.books", data.books);
-
-        setLanguagesList(getUniqueBookValues(data.books, "language"));
-
-        console.log(
-          "getUniqueBookValues",
-          getUniqueBookValues(data.books, "language")
-        );
-        console.log("data.books", data.books);
-
-        setGenreList(getUniqueBookValues(data.books, "genre"));
+        setLanguagesList(getUniqueBookValues(booksData, "language"));
+        setGenreList(getUniqueBookValues(booksData, "genre"));
       } catch (err) {
         setError(
           err instanceof z.ZodError
@@ -181,8 +159,8 @@ export default function DisplayBooks() {
             : "Could not load books"
         );
       }
-    };
-    void fetchBooks();
+    })();
+
     const clockInterval = window.setInterval(() => {
       setCurrentDate(new Date());
     }, 60_000);
