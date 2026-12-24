@@ -35,11 +35,21 @@ export async function GET(request: NextRequest) {
   console.log("format", digitalValidation.data);
   console.log(typeof digitalValidation);
 
-  const books = await prisma.book.findMany({
-    where: { digital: digitalValidation.data },
-  });
-
-  return NextResponse.json({
-    success: true, books
-  });
+  try {
+    const books = await prisma.book.findMany({
+      where: { digital: digitalValidation.data },
+    });
+  
+    return NextResponse.json({ success: true, books });
+  } catch (error) {
+    console.error("Failed to fetch books by format:", error);
+  
+    return NextResponse.json(
+      {
+        success: false,
+        error: "Could not load books by format. Please try again.",
+      },
+      { status: 500 }
+    );
+  }
 }

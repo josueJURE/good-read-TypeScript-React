@@ -109,7 +109,7 @@ export default function BookEditForm({
     finishedReading: book.finishedReading.slice(0, 10),
     coverImageUrl: book.coverImageUrl ?? "",
     description: book.description ?? "",
-    digital: book.digital
+    digital: book.digital,
   }));
   const [error, setError] = useState<string | null>(null);
   const [hasDateError, setHasDateError] = useState(false);

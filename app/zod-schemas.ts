@@ -1,5 +1,7 @@
 import { z } from "zod";
 
+
+
 export const bookSchema = z.object({
   id: z.int().optional(),
   title: z.string().trim().min(1).max(50),
@@ -14,8 +16,13 @@ export const bookSchema = z.object({
   language: z.string().min(1).max(50),
   startedReading: z.date(),
   finishedReading: z.date(),
-  digital: z.boolean()
+  digital: z.boolean(),
+ 
+  
 });
+
+
+
 
 
 
@@ -44,6 +51,7 @@ export const bookResponseSchema = bookSchema.extend({
   publishedAt: z.iso.datetime().nullable(),
   startedReading: z.iso.datetime(),
   finishedReading: z.iso.datetime(),
+  // question: z.enum(["which language", "Which format", "Genre"]).optional()
 });
 
 

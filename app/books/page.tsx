@@ -1,11 +1,7 @@
 "use client";
 import Image from "next/image";
 import { useEffect, useState } from "react";
-import {
-  bookSchemaResponseSchema,
-  bookDeletionSchema,
-  type bookSchemaType,
-} from "../zod-schemas";
+import { bookSchemaResponseSchema, type bookSchemaType } from "../zod-schemas";
 
 import { Input } from "@/components/ui/input";
 
@@ -19,9 +15,19 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { ChevronDownIcon } from "lucide-react";
 
+import { DropdownCheckBox } from "@/app/components/dropdown-checkbox";
+
 import { z } from "zod";
 import BookEditForm from "../components/book-edit-form";
 import { toast } from "@/components/ui/toast";
+import {
+  retrieveBooksPerGenre,
+  retrieveBooksPerLanguage,
+  retrieveBooksPerFormat,
+  deleteBook,
+  searchBox,
+  getBooks,
+} from "./retrieve-books-per-language";
 
 const formatter = new Intl.DateTimeFormat("en-UK", {
   year: "2-digit",
@@ -39,7 +45,7 @@ function getDaysBetweenDates(start: Date, end: Date): number {
   );
 }
 
-function getUniqueBookValues(
+export function getUniqueBookValues(
   books: bookSchemaType[],
   field: "language" | "genre"
 ): string[] {
@@ -69,7 +75,7 @@ export default function DisplayBooks() {
 
   const [error, setError] = useState<string | null | undefined>(null);
   // const [Dateerro, setError] = useState<string | null>(null);
-  const [deleteBook, setDeletebook] = useState<string | null>(null);
+  const [deleteMessage, setDeleteMessage] = useState<string | null>(null);
   const [editingBook, setEditingBook] = useState<bookSchemaType | null>(null);
   const [update, setUpdate] = useState<string | null>(null);
   const [languagesList, setLanguagesList] = useState<string[]>([]);
@@ -87,43 +93,10 @@ export default function DisplayBooks() {
     return window.confirm(`are you sure you want to delete this book`);
   }
 
-  const retrieveBooksPerLanguage = async (language: string) => {
-    const response = await fetch(
-      `/api/retrieve-per-language?language=${encodeURIComponent(language)}`,
-      {
-        method: "GET",
-        headers: { "Content-type": "application/json" },
-      }
-    );
-    if (!response.ok) {
-      throw new Error("something has gone wrong");
-    }
-
-    console.log("retrieveBooksPerLanguage triggered", retrieveBooksPerLanguage);
-
-    const data = await response.json();
-
-    console.log("Find many", data);
-
-    setBooks(data.books);
-  };
-
-  const retrieveBooksPerGenre = async (genre: string) => {
+  const handleGenreSelect = async (genre: string) => {
     setError(null);
     try {
-      const response = await fetch(
-        `/api/retrieve-per-genre?genre=${encodeURIComponent(genre)}`
-      );
-      const data = bookSchemaResponseSchema.parse(await response.json());
-
-      if (!data.success) {
-        setError(data.error);
-        return;
-      }
-      if (!response.ok) {
-        throw new Error(`Response status: ${response.status}`);
-      }
-      setBooks(data.books);
+      setBooks(await retrieveBooksPerGenre(genre));
     } catch (err) {
       setError(
         err instanceof z.ZodError
@@ -138,30 +111,10 @@ export default function DisplayBooks() {
   // Argument of type 'EventTarget & HTMLInputElement' is not assignable to parameter of type 'ChangeEvent<HTMLInputElement, Element>'.
   // Type 'EventTarget & HTMLInputElement' is missing the following properties from type 'ChangeEvent<HTMLInputElement, Element>': target, nativeEvent, currentTarget, bubbles, and 10 more.
 
-  const retrieveBooksPerFormat = async (digital: boolean) => {
+  const handleBooksPerFormat = async (digital: boolean) => {
     setError(null);
     try {
-      const response = await fetch(
-        `/api/retrieve-per-format?digital=${encodeURIComponent(digital)}`,
-        {
-          method: "GET",
-          headers: { "Content-type": "application/json" },
-        }
-      );
-
-      const data = await response.json();
-
-      if (!data.success) {
-        setError(data.error);
-        return;
-      }
-      if (!response.ok) {
-        throw new Error(`Response status: ${response.status}`);
-      }
-
-      console.log("data", data);
-
-      setBooks(data.books);
+      setBooks(await retrieveBooksPerFormat(digital));
     } catch (err) {
       setError(
         err instanceof Error ? err.message : "Could not load books by format"
@@ -169,34 +122,20 @@ export default function DisplayBooks() {
     }
   };
 
-  const searchBox = async (event: React.ChangeEvent<HTMLInputElement>) => {
-    const search = event.currentTarget.value;
-
-    console.log("search", search);
-
-    console.log("search", search);
-    const response = await fetch(
-      `/api/search-box-search?search=${encodeURIComponent(search)}`,
-      {
-        method: "GET",
-        headers: { "Content-Type": "application/json" },
-      }
-    );
-
-    // const data = await response.json();
-    const data = bookSchemaResponseSchema.parse(await response.json());
-    if (!data.success) {
-      setError(data.error);
-      return;
-    }
-
-    if (!response.ok) {
-      console.log("Sonething has gone wrong in you search box search");
-      throw new Error("Sonething has gone wrong in you search box search");
-    }
-
-    setBooks(data.books);
+  const searchBoxHanlder = async (
+    event: React.ChangeEvent<HTMLInputElement>
+  ) => {
     setError(null);
+    try {
+      const searchLetters = event.currentTarget.value;
+
+      let dataBooks = await searchBox(searchLetters);
+
+      console.log("search", searchLetters);
+      setBooks(dataBooks);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Couldn't find this book ");
+    }
   };
 
   // https://example.com/?name=Jonathan&age=18
@@ -204,24 +143,13 @@ export default function DisplayBooks() {
   // Type 'ChangeEvent<HTMLInputElement, HTMLInputElement>' is not assignable to type 'string'.
 
   useEffect(() => {
-    const fetchBooks = async () => {
+   (async () => {
       try {
-        const response = await fetch("/api/books");
-        const data = bookSchemaResponseSchema.parse(await response.json());
-        if (!data.success) {
-          setError(data.error);
-          return;
-        }
-        if (!response.ok) {
-          throw new Error(`Response status: ${response.status}`);
-        }
-
-        setBooks(data.books);
+        const booksData = await getBooks();
+        setBooks(booksData);
         setCurrentDate(new Date());
-        console.log("data.books", data.books);
-
-        setLanguagesList(getUniqueBookValues(data.books, "language"));
-        setGenreList(getUniqueBookValues(data.books, "genre"));
+        setLanguagesList(getUniqueBookValues(booksData, "language"));
+        setGenreList(getUniqueBookValues(booksData, "genre"));
       } catch (err) {
         setError(
           err instanceof z.ZodError
@@ -231,8 +159,8 @@ export default function DisplayBooks() {
             : "Could not load books"
         );
       }
-    };
-    void fetchBooks();
+    })();
+
     const clockInterval = window.setInterval(() => {
       setCurrentDate(new Date());
     }, 60_000);
@@ -243,34 +171,23 @@ export default function DisplayBooks() {
     console.log("2nd use effect languagesList", languagesList);
   }, [languagesList]);
 
-  const deleteBooks = async (bookId: number | undefined) => {
+  const handleDeletion = async (bookId: number | undefined) => {
+    if (bookId === undefined) {
+      setDeleteMessage("This book has no ID.");
+      return;
+    }
+
+    if (!confirmBookDeletion()) return;
+
     try {
-      if (confirmBookDeletion()) {
-        const response = await fetch("/api/books", {
-          method: "DELETE",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ id: bookId }),
-        });
-        if (!response.ok) {
-          throw new Error(`Response status: ${response.status}`);
-        }
-        const data = bookDeletionSchema.parse(await response.json());
-
-        if (!data.success) {
-          setDeletebook(data.error);
-          return;
-        }
-
-        setBooks((currentBooks) =>
-          currentBooks.filter((book) => book.id !== bookId)
-        );
-        setDeletebook(data.message);
-      }
+      const { message } = await deleteBook(bookId);
+      setBooks((currentBooks) =>
+        currentBooks.filter((book) => book.id !== bookId)
+      );
+      setDeleteMessage(message);
     } catch (err) {
-      setDeletebook(
-        err instanceof z.ZodError
-          ? err.issues[0]?.message ?? "Couldn't delete book"
-          : "Couldn't delete book"
+      setDeleteMessage(
+        err instanceof Error ? err.message : "Couldn't delete book"
       );
     }
   };
@@ -292,12 +209,14 @@ export default function DisplayBooks() {
             <Dropdown
               label="Languages"
               options={languagesList}
-              onSelect={retrieveBooksPerLanguage}
+              onSelect={async (language) => {
+                setBooks(await retrieveBooksPerLanguage(language));
+              }}
             />
             <Dropdown
               label="Genres"
               options={genreList}
-              onSelect={retrieveBooksPerGenre}
+              onSelect={handleGenreSelect}
             />
             <DropdownMenu>
               <DropdownMenuTrigger className="inline-flex items-center gap-2 rounded-lg border border-zinc-200 bg-white px-4 py-2 text-sm font-medium shadow-xs hover:bg-zinc-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-500 dark:border-zinc-700 dark:bg-zinc-900 dark:hover:bg-zinc-800">
@@ -313,7 +232,7 @@ export default function DisplayBooks() {
                   value={format}
                   onValueChange={(value: boolean) => {
                     setFormat(value);
-                    void retrieveBooksPerFormat(value);
+                    void handleBooksPerFormat(value);
                   }}
                 >
                   {[true, false].map((option, index) => (
@@ -328,8 +247,13 @@ export default function DisplayBooks() {
                 </DropdownMenuRadioGroup>
               </DropdownMenuContent>
             </DropdownMenu>
-            <Input onChange={(e) => searchBox(e)} />
-            {/* <Input onChange={(e) => console.log(e.currentTarget.value)} /> */}
+            <Input onChange={(e) => searchBoxHanlder(e)} />
+          </div>
+          <div>
+            {/* <h1>Which langauge are you reading in</h1>
+            {languagesList.map((language) => (
+              <DropdownCheckBox key={language}>{language}</DropdownCheckBox>
+            ))} */}
           </div>
         </header>
 
@@ -527,7 +451,7 @@ export default function DisplayBooks() {
                     </button>
                     <button
                       onClick={async () => {
-                        await deleteBooks(book.id);
+                        await handleDeletion(book.id);
                       }}
                       type="button"
                       aria-label={`Delete ${book.title}`}
@@ -541,7 +465,7 @@ export default function DisplayBooks() {
             </article>
           ))}
         </div>
-        <div>{deleteBook}</div>
+        <div>{deleteMessage}</div>
         <p role="status"></p>
         <button>Languages</button>
       </div>
