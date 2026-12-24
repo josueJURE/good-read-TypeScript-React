@@ -51,7 +51,7 @@ export const bookResponseSchema = bookSchema.extend({
   publishedAt: z.iso.datetime().nullable(),
   startedReading: z.iso.datetime(),
   finishedReading: z.iso.datetime(),
-  question: z.enum(["which language", "Which format", "Genre"]).optional()
+  // question: z.enum(["which language", "Which format", "Genre"]).optional()
 });
 
 

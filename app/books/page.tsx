@@ -250,10 +250,10 @@ export default function DisplayBooks() {
             <Input onChange={(e) => searchBoxHanlder(e)} />
           </div>
           <div>
-            <h1>Which langauge are you reading in</h1>
+            {/* <h1>Which langauge are you reading in</h1>
             {languagesList.map((language) => (
               <DropdownCheckBox key={language}>{language}</DropdownCheckBox>
-            ))}
+            ))} */}
           </div>
         </header>
 

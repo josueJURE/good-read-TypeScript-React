@@ -110,7 +110,6 @@ export default function BookEditForm({
     coverImageUrl: book.coverImageUrl ?? "",
     description: book.description ?? "",
     digital: book.digital,
-    question: book.question ?? ""
   }));
   const [error, setError] = useState<string | null>(null);
   const [hasDateError, setHasDateError] = useState(false);
