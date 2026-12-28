@@ -1,7 +1,7 @@
 "use client";
 import Image from "next/image";
 import { useEffect, useState } from "react";
-import { bookSchemaResponseSchema, type bookSchemaType } from "../zod-schemas";
+import { type bookSchemaType } from "../zod-schemas";
 
 import { Input } from "@/components/ui/input";
 
@@ -47,7 +47,7 @@ function getDaysBetweenDates(start: Date, end: Date): number {
 
 export function getUniqueBookValues(
   books: bookSchemaType[],
-  field: "language" | "genre"
+  field: "language" | "genre" | "startedReading"
 ): string[] {
   return Array.from(new Set(books.map((book) => book[field])));
 }
@@ -82,6 +82,7 @@ export default function DisplayBooks() {
   const [genreList, setGenreList] = useState<string[]>([]);
   const [format, setFormat] = useState<boolean>(true);
   const [searchTerm, setSearchTerm] = useState("");
+  const [startedReading, setStartedReading] = useState<string[]>([])
 
   console.log("format client", format);
 
@@ -92,6 +93,23 @@ export default function DisplayBooks() {
   function confirmBookDeletion() {
     return window.confirm(`are you sure you want to delete this book`);
   }
+
+  const handlePerLanguageSelection = async (language: string) => {
+    setError(null)
+    try {
+      setBooks(await retrieveBooksPerLanguage(language));
+
+    } catch (err) {
+      setError(err instanceof z.ZodError
+        ? err.issues[0]?.message ?? "Invalid book response"
+        : err instanceof Error
+        ? err.message
+        : "Could not load books by language")
+    }
+  }
+
+
+
 
   const handleGenreSelect = async (genre: string) => {
     setError(null);
@@ -150,6 +168,11 @@ export default function DisplayBooks() {
         setCurrentDate(new Date());
         setLanguagesList(getUniqueBookValues(booksData, "language"));
         setGenreList(getUniqueBookValues(booksData, "genre"));
+        setStartedReading(getUniqueBookValues(booksData, "startedReading"))
+
+        console.log("startedReading", startedReading)
+
+
       } catch (err) {
         setError(
           err instanceof z.ZodError
@@ -161,15 +184,22 @@ export default function DisplayBooks() {
       }
     })();
 
+    console.log("startedReading", startedReading)
+
     const clockInterval = window.setInterval(() => {
       setCurrentDate(new Date());
     }, 60_000);
     return () => window.clearInterval(clockInterval);
   }, []);
 
+  console.log("startedReading outside useEffect", startedReading);
+
   useEffect(() => {
     console.log("2nd use effect languagesList", languagesList);
-  }, [languagesList]);
+    console.log("startedReading in useEffect", startedReading);
+    const x = Array.from(new Set(startedReading.map((entry) => entry.slice(0, 4))));
+    console.log("unique date", x)
+  }, [languagesList, startedReading]);
 
   const handleDeletion = async (bookId: number | undefined) => {
     if (bookId === undefined) {
@@ -209,9 +239,7 @@ export default function DisplayBooks() {
             <Dropdown
               label="Languages"
               options={languagesList}
-              onSelect={async (language) => {
-                setBooks(await retrieveBooksPerLanguage(language));
-              }}
+              onSelect={handlePerLanguageSelection}
             />
             <Dropdown
               label="Genres"

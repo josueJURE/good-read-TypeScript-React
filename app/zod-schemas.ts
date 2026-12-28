@@ -10,12 +10,12 @@ export const bookSchema = z.object({
   isbn: z.string().min(10).max(13),
   description: z.string().max(8000).nullish(),
   genre: z.string().min(1).max(50),
-  publisher: z.string().min(1).max(50).nullish(),
+  publisher: z.string().trim().max(50).transform((value) => value || null).nullish(),
   publishedAt: z.date().nullish(),
   coverImageUrl: z.url({ protocol: /^https?$/ }).nullish(),
   language: z.string().min(1).max(50),
   startedReading: z.date(),
-  finishedReading: z.date(),
+  finishedReading: z.string().min(0).nullish(),
   digital: z.boolean(),
  
   

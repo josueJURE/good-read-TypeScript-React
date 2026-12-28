@@ -64,11 +64,10 @@ export default function Form() {
           </div>
           <div className="min-w-0 space-y-2">
             <label htmlFor="pageCount" className={labelClassName}>
-              Pages *
+              Page Count *
             </label>
             <input
               id="pageCount"
-              required
               type="number"
               name="pageCount"
               placeholder="Number of pages"
@@ -77,11 +76,11 @@ export default function Form() {
           </div>
           <div className="min-w-0 space-y-2">
             <label htmlFor="isbn" className={labelClassName}>
-              ISBN *
+              ISBN 
             </label>
             <input
               id="isbn"
-              required
+       
               type="number"
               name="isbn"
               placeholder="10 or 13 digits"
@@ -105,7 +104,7 @@ export default function Form() {
           </div>
           <div className="min-w-0 space-y-2">
             <label htmlFor="StartedReading" className={labelClassName}>
-              Started Reading *
+              Started Reading 
             </label>
             <input
               id="StartedReading"
@@ -119,7 +118,7 @@ export default function Form() {
          
           <div className="min-w-0 space-y-2">
             <label htmlFor="FinishedReading" className={labelClassName}>
-              Finished Reading *
+              Finished Reading 
             </label>
             <input
               id="FinishedReading"
@@ -145,11 +144,10 @@ export default function Form() {
           </div>
           <div className="min-w-0 space-y-2">
             <label htmlFor="publisher" className={labelClassName}>
-              Publisher *
+              Publisher 
             </label>
             <input
               id="publisher"
-              required
               name="publisher"
               placeholder="Publisher name"
               className={inputClassName}
@@ -187,7 +185,7 @@ export default function Form() {
             </label>
             <input
               id="digital"
-              // required
+              required
               type="checkbox"
               name="digital"
               onChange={(e) => setIsDigital(e.target.checked)}

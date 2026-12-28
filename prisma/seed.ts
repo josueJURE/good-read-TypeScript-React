@@ -2,7 +2,12 @@ import "dotenv/config";
 import { Pool } from "pg";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient } from "../app/generated/prisma/client";
+import fs from "fs";
+import path from "path";
+import { parse } from "csv-parse/sync";
+import { type bookSchemaType } from "../app/zod-schemas";
 
+type BookCsvRow = Omit<bookSchemaType, "digital"> & { digital: string };
 
 // import { PrismaClient } from "../app/generated/prisma/client";
 
@@ -15,104 +20,49 @@ const pool = new Pool({ connectionString });
 const adapter = new PrismaPg(pool);
 const prisma = new PrismaClient({ adapter });
 async function main() {
-  const tomSaywer = await prisma.book.upsert({
-    where: { id: 1 },
-    update: {},
-    create: {
+  const filePath = path.join(__dirname, "../public/books.csv");
+  const fileContent = fs.readFileSync(filePath, "utf8");
 
-      id: 1,
-      title: "Tom Saywer",
-      author: "Mark Twain",
-      pageCount: 250,
-      isbn: "1234567890",
-      description: "Very good book",
-      genre: "Adventures",
-      publisher: "Pinguin",
-      digital: false,
-      startedReading: date.toISOString(),
-      finishedReading: date.toISOString(),
-      publishedAt: date.toISOString(),
-      coverImageUrl:
-        "https://encrypted-tbn1.gstatic.com/shopping?q=tbn:ANd9GcT8MsFjNdwLtylUT63trYXtuUlV_6zA5XAeRZm5P6VG6WQVwSnMQ336iMiE0K_UZCeKIR7sh0Al-fTaQ93esClS7Xc_bKbeaQbbsM2S5ns&usqp=CAc",
-      language: "English",
-      createdAt: date.toISOString(),
-      updatedAt: date.toISOString(),
-     
-      
-  
-    },
+  const records = parse<BookCsvRow>(fileContent, {
+    columns: true,
+    skip_empty_lines: true,
+    trim: false,
   });
 
-  const theWayOfKings = await prisma.book.upsert({
-    where: { id: 2 },
-    update: {},
-    create: {
-      id: 2,
-      title: "The way of Kings",
-      author: "Brandon Sanderson",
-      pageCount: 500,
-      isbn: "1234567891",
-      description: "Very good book",
-      genre: "Fantasy",
-      publisher: "Pinguin",
-      digital: false,
-      startedReading: date.toISOString(),
-      finishedReading: date.toISOString(),
-      publishedAt: date.toISOString(),
-      coverImageUrl:
-        "https://encrypted-tbn1.gstatic.com/shopping?q=tbn:ANd9GcStUJwGxaFXqSk79qezML2ZroCdvMNBlC7isYyKrKOEg1xkFGDgQ0zg56R6qrVEcfqORSWka6II0QECYFqZ29WAIsotg5c35WCQ9sKko-757J1KHOws5G2zZmU7Srn1a2dAy12C9YHmvA&usqp=CAc",
-      language: "English",
-      createdAt: date.toISOString(),
-      updatedAt: date.toISOString(),
-    },
-  });
-  const jordanAvida = await prisma.book.upsert({
-    where: { id: 3 },
-    update: {},
-    create: {
-      id: 3,
-      title: "Micheal Jordan A Vida",
-      author: "Roland Lazenby",
-      pageCount: 715,
-      isbn: "9789895626221",
-      description: "Book about the Greatest Sportsman of All Times",
-      genre: "Sports",
-      publisher: "Pinguin",
-      digital: false,
-      startedReading: date.toISOString(),
-      finishedReading: date.toISOString(),
-      publishedAt: date.toISOString(),
-      coverImageUrl:
-        "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRTvYPuc6p33hAzZ2H1Rm5xvCjSb9gvmBA5aLmCuRbkfw&s",
-      language: "Portuguese",
-      createdAt: date.toISOString(),
-      updatedAt: date.toISOString(),
-    },
-  });
-  const BatmanTheLOngHalloween = await prisma.book.upsert({
-    where: { id: 4 },
-    update: {},
-    create: {
-      id: 4,
-      title: "Batman The Long Halloween",
-      author: "Jeph Loeb with art by Tim Sale",
-      pageCount: 384,
-      isbn: "9781401232597",
-      description: "Written by JEPH LOEB Art and cover by TIM SALE From the early days of Batman’s crimefighting career, this new edition of the classic mystery involves a killer who strikes only on holidays. Working with Harvey Dent and Lieutenant Gordon, Batman races to discover who Holiday is! Collected from the original 13-issue series",
-      genre: "Comics",
-      publisher: "DC comics",
-      digital: false,
-      startedReading: date.toISOString(),
-      finishedReading: date.toISOString(),
-      publishedAt: date.toISOString(),
-      coverImageUrl:
-        "https://encrypted-tbn3.gstatic.com/shopping?q=tbn:ANd9GcSzaM5jzRQUmvqcejeyiF55hKFRh5Zs4VxLhLAX7qMzXX44x28-4Ef4IPodIqUWxwl6BH4ueg3z4mbGWX_stcH8SaE8cYrdR8CyBsOvJPUfv5eZE4ZqI6Oq&usqp=CAc",
-      language: "English",
-      createdAt: date.toISOString(),
-      updatedAt: date.toISOString(),
-    },
-  });
-  console.log({ tomSaywer, theWayOfKings, jordanAvida, BatmanTheLOngHalloween  });
+  // create: {
+  //   isbn: row.isbn,
+  //   title: row.title,
+  //   author: row.author,
+  //   pageCount: Number(row.pageCount),
+  // },
+
+  for (const row of records) {
+    // const digital = row.digital.trim().toLowerCase() === "true";
+    const digital = row.digital.trim().toLowerCase() === "true";
+
+    await prisma.book.upsert({
+      where: { id: Number(row.id) }, // Use a unique field to avoid duplicates
+      update: { title: row.title, author: row.author },
+      create: {
+        id: Number(row.id),
+        title: row.title,
+        author: row.author,
+        pageCount: Number(row.pageCount),
+        isbn: row.isbn,
+        description: row.description,
+        genre: row.genre,
+        publisher: row.publisher?.trim() || null,
+        digital,
+        startedReading: row.startedReading,
+        finishedReading: row.finishedReading,
+        publishedAt: row.publishedAt,
+        coverImageUrl: row.coverImageUrl,
+        language: row.language,
+        createdAt: date.toISOString(),
+        updatedAt: date.toISOString(),
+      },
+    });
+  }
 }
 main()
   .then(async () => {
