@@ -82,7 +82,7 @@ export default function DisplayBooks() {
   const [genreList, setGenreList] = useState<string[]>([]);
   const [format, setFormat] = useState<boolean>(true);
   const [searchTerm, setSearchTerm] = useState("");
-  const [startedReading, setStartedReading] = useState<string[]>([])
+  const [startedReading, setStartedReading] = useState<string[]>([]);
 
   console.log("format client", format);
 
@@ -95,35 +95,35 @@ export default function DisplayBooks() {
   }
 
   const handlePerLanguageSelection = async (language: string) => {
-    setError(null)
+    setError(null);
     try {
       setBooks(await retrieveBooksPerLanguage(language));
-
     } catch (err) {
-      setError(err instanceof z.ZodError
-        ? err.issues[0]?.message ?? "Invalid book response"
-        : err instanceof Error
-        ? err.message
-        : "Could not load books by language")
+      if (err instanceof z.ZodError) {
+        setError(err.issues[0]?.message ?? "Invalid book response");
+      } else if (err instanceof Error) {
+        setError(err.message);
+      } else {
+        setError("Could not load books by language");
+      }
     }
-  }
-
-
-
+  };
 
   const handleGenreSelect = async (genre: string) => {
     setError(null);
     try {
       setBooks(await retrieveBooksPerGenre(genre));
-    } catch (err) {
-      setError(
-        err instanceof z.ZodError
-          ? err.issues[0]?.message ?? "Invalid book response"
-          : err instanceof Error
-          ? err.message
-          : "Could not load books by genre"
-      );
-    }
+
+     } catch (err) {
+      if (err instanceof z.ZodError) {
+        setError(err.issues[0]?.message ?? "Invalid book response")
+      } else if (err instanceof Error) {
+        setError(err.message)
+      } else {
+        setError("Could not load books by genre")
+      }
+
+     }
   };
 
   // Argument of type 'EventTarget & HTMLInputElement' is not assignable to parameter of type 'ChangeEvent<HTMLInputElement, Element>'.
@@ -161,18 +161,16 @@ export default function DisplayBooks() {
   // Type 'ChangeEvent<HTMLInputElement, HTMLInputElement>' is not assignable to type 'string'.
 
   useEffect(() => {
-   (async () => {
+    (async () => {
       try {
         const booksData = await getBooks();
         setBooks(booksData);
         setCurrentDate(new Date());
         setLanguagesList(getUniqueBookValues(booksData, "language"));
         setGenreList(getUniqueBookValues(booksData, "genre"));
-        setStartedReading(getUniqueBookValues(booksData, "startedReading"))
+        setStartedReading(getUniqueBookValues(booksData, "startedReading"));
 
-        console.log("startedReading", startedReading)
-
-
+        console.log("startedReading", startedReading);
       } catch (err) {
         setError(
           err instanceof z.ZodError
@@ -184,7 +182,7 @@ export default function DisplayBooks() {
       }
     })();
 
-    console.log("startedReading", startedReading)
+    console.log("startedReading", startedReading);
 
     const clockInterval = window.setInterval(() => {
       setCurrentDate(new Date());
@@ -197,8 +195,10 @@ export default function DisplayBooks() {
   useEffect(() => {
     console.log("2nd use effect languagesList", languagesList);
     console.log("startedReading in useEffect", startedReading);
-    const x = Array.from(new Set(startedReading.map((entry) => entry.slice(0, 4))));
-    console.log("unique date", x)
+    const x = Array.from(
+      new Set(startedReading.map((entry) => entry.slice(0, 4)))
+    );
+    console.log("unique date", x);
   }, [languagesList, startedReading]);
 
   const handleDeletion = async (bookId: number | undefined) => {
