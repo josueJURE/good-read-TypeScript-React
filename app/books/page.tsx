@@ -84,7 +84,25 @@ export default function DisplayBooks() {
   const [searchTerm, setSearchTerm] = useState("");
   const [startedReading, setStartedReading] = useState<string[]>([]);
 
-  console.log("format client", format);
+  type HandleCatchBlockErrorProps = {
+    err: z.ZodError | Error | unknown;
+    fallbackMsg: string;
+    setterErrorMsg: string;
+  };
+
+  const handleCatchBlockError = ({
+    err,
+    fallbackMsg,
+    setterErrorMsg,
+  }: HandleCatchBlockErrorProps): void => {
+    if (err instanceof z.ZodError) {
+      setError(err.issues[0]?.message ?? fallbackMsg);
+    } else if (err instanceof Error) {
+      setError(err.message);
+    } else {
+      setError(setterErrorMsg);
+    }
+  };
 
   function readingRate(pageCount: number, finishedReading: number): number {
     return pageCount / finishedReading;
@@ -99,13 +117,11 @@ export default function DisplayBooks() {
     try {
       setBooks(await retrieveBooksPerLanguage(language));
     } catch (err) {
-      if (err instanceof z.ZodError) {
-        setError(err.issues[0]?.message ?? "Invalid book response");
-      } else if (err instanceof Error) {
-        setError(err.message);
-      } else {
-        setError("Could not load books by language");
-      }
+      handleCatchBlockError({
+        err,
+        fallbackMsg: "Invalid book response",
+        setterErrorMsg: "Could not load books by language",
+      });
     }
   };
 
@@ -113,17 +129,13 @@ export default function DisplayBooks() {
     setError(null);
     try {
       setBooks(await retrieveBooksPerGenre(genre));
-
-     } catch (err) {
-      if (err instanceof z.ZodError) {
-        setError(err.issues[0]?.message ?? "Invalid book response")
-      } else if (err instanceof Error) {
-        setError(err.message)
-      } else {
-        setError("Could not load books by genre")
-      }
-
-     }
+    } catch (err) {
+      handleCatchBlockError({
+        err,
+        fallbackMsg: "Invalid book response",
+        setterErrorMsg: "Couldn't load books by genre",
+      });
+    }
   };
 
   // Argument of type 'EventTarget & HTMLInputElement' is not assignable to parameter of type 'ChangeEvent<HTMLInputElement, Element>'.
@@ -172,13 +184,11 @@ export default function DisplayBooks() {
 
         console.log("startedReading", startedReading);
       } catch (err) {
-        setError(
-          err instanceof z.ZodError
-            ? err.issues[0]?.message ?? "Invalid book"
-            : err instanceof Error
-            ? err.message
-            : "Could not load books"
-        );
+        handleCatchBlockError({
+          err,
+          fallbackMsg: "Invalid book",
+          setterErrorMsg: "Could not load books",
+        });
       }
     })();
 
