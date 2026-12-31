@@ -146,9 +146,11 @@ export default function DisplayBooks() {
     try {
       setBooks(await retrieveBooksPerFormat(digital));
     } catch (err) {
-      setError(
-        err instanceof Error ? err.message : "Could not load books by format"
-      );
+      handleCatchBlockError({
+        err,
+        fallbackMsg: "Invalid book response",
+        setterErrorMsg: "Couldn't load books by format",
+      });
     }
   };
 
@@ -164,7 +166,11 @@ export default function DisplayBooks() {
       console.log("search", searchLetters);
       setBooks(dataBooks);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Couldn't find this book ");
+      handleCatchBlockError({
+        err,
+        fallbackMsg: "Invalid book",
+        setterErrorMsg: "Couldn't find this book",
+      });
     }
   };
 
@@ -226,9 +232,13 @@ export default function DisplayBooks() {
       );
       setDeleteMessage(message);
     } catch (err) {
-      setDeleteMessage(
-        err instanceof Error ? err.message : "Couldn't delete book"
-      );
+      if (err instanceof z.ZodError) {
+        setDeleteMessage(err.issues[0]?.message ?? "Couldn't delete book");
+      } else if (err instanceof Error) {
+        setDeleteMessage(err.message);
+      } else {
+        setDeleteMessage("Couldn't delete book");
+      }
     }
   };
 
