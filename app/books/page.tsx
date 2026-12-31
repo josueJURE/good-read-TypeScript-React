@@ -83,6 +83,7 @@ export default function DisplayBooks() {
   const [format, setFormat] = useState<boolean>(true);
   const [searchTerm, setSearchTerm] = useState("");
   const [startedReading, setStartedReading] = useState<string[]>([]);
+  const [yearList, setYearList] = useState<string[]>([]);
 
   type HandleCatchBlockErrorProps = {
     err: z.ZodError | Error | unknown;
@@ -124,6 +125,11 @@ export default function DisplayBooks() {
       });
     }
   };
+
+  const handleYearSelection = async () => {
+    console.log("handleYearSelection")
+
+  }
 
   const handleGenreSelect = async (genre: string) => {
     setError(null);
@@ -186,7 +192,13 @@ export default function DisplayBooks() {
         setCurrentDate(new Date());
         setLanguagesList(getUniqueBookValues(booksData, "language"));
         setGenreList(getUniqueBookValues(booksData, "genre"));
-        setStartedReading(getUniqueBookValues(booksData, "startedReading"));
+        const startedReadingYear = Array.from(
+          new Set(booksData.map((entry) => entry.finishedReading.slice(0, 4)))
+        );
+
+        console.log("startedReading", startedReadingYear);
+
+        setStartedReading(startedReadingYear);
 
         console.log("startedReading", startedReading);
       } catch (err) {
@@ -211,10 +223,13 @@ export default function DisplayBooks() {
   useEffect(() => {
     console.log("2nd use effect languagesList", languagesList);
     console.log("startedReading in useEffect", startedReading);
-    const x = Array.from(
+    const years = Array.from(
       new Set(startedReading.map((entry) => entry.slice(0, 4)))
     );
-    console.log("unique date", x);
+
+    setYearList(years);
+
+    console.log("unique date", years);
   }, [languagesList, startedReading]);
 
   const handleDeletion = async (bookId: number | undefined) => {
@@ -240,14 +255,6 @@ export default function DisplayBooks() {
         fallbackMsg: "Couldn't delete book",
         setterErrorMsg: "Couldn't delete book",
       });
-
-      // if (err instanceof z.ZodError) {
-      //   setDeleteMessage(err.issues[0]?.message ?? "Couldn't delete book");
-      // } else if (err instanceof Error) {
-      //   setDeleteMessage(err.message);
-      // } else {
-      //   setDeleteMessage("Couldn't delete book");
-      // }
     }
   };
 
@@ -275,6 +282,7 @@ export default function DisplayBooks() {
               options={genreList}
               onSelect={handleGenreSelect}
             />
+            <Dropdown label="years" options={startedReading} onSelect={handleYearSelection} />
             <DropdownMenu>
               <DropdownMenuTrigger className="inline-flex items-center gap-2 rounded-lg border border-zinc-200 bg-white px-4 py-2 text-sm font-medium shadow-xs hover:bg-zinc-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-500 dark:border-zinc-700 dark:bg-zinc-900 dark:hover:bg-zinc-800">
                 {format ? "Digital" : "Paper"}
