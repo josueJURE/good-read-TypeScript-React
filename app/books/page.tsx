@@ -75,7 +75,7 @@ export default function DisplayBooks() {
 
   const [error, setError] = useState<string | null | undefined>(null);
   // const [Dateerro, setError] = useState<string | null>(null);
-  const [deleteMessage, setDeleteMessage] = useState<string | null>(null);
+  // const [deleteMessage, setDeleteMessage] = useState<string | null>(null);
   const [editingBook, setEditingBook] = useState<bookSchemaType | null>(null);
   const [update, setUpdate] = useState<string | null>(null);
   const [languagesList, setLanguagesList] = useState<string[]>([]);
@@ -219,7 +219,7 @@ export default function DisplayBooks() {
 
   const handleDeletion = async (bookId: number | undefined) => {
     if (bookId === undefined) {
-      setDeleteMessage("This book has no ID.");
+      setError("This book has no ID.");
       return;
     }
 
@@ -230,16 +230,18 @@ export default function DisplayBooks() {
       setBooks((currentBooks) =>
         currentBooks.filter((book) => book.id !== bookId)
       );
-      setDeleteMessage(message);
+      toast.add({
+        title: "updated",
+        description: message,
+      });
+
     } catch (err) {
-      if (err instanceof z.ZodError) {
-        setDeleteMessage(err.issues[0]?.message ?? "Couldn't delete book");
-      } else if (err instanceof Error) {
-        setDeleteMessage(err.message);
-      } else {
-        setDeleteMessage("Couldn't delete book");
-      }
-    }
+      handleCatchBlockError({
+        err,
+        fallbackMsg: "Invalid book",
+        setterErrorMsg:  "Couldn't delete book",
+      });
+ 
   };
 
   return (
@@ -513,10 +515,10 @@ export default function DisplayBooks() {
             </article>
           ))}
         </div>
-        <div>{deleteMessage}</div>
+        <div>{error}</div>
         <p role="status"></p>
         <button>Languages</button>
       </div>
     </main>
   );
-}
+}}
