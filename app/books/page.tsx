@@ -168,7 +168,7 @@ export default function DisplayBooks() {
     } catch (err) {
       handleCatchBlockError({
         err,
-        fallbackMsg: "Invalid book",
+        fallbackMsg: "Invalid book response",
         setterErrorMsg: "Couldn't find this book",
       });
     }
