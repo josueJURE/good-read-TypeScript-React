@@ -75,7 +75,7 @@ export default function DisplayBooks() {
 
   const [error, setError] = useState<string | null | undefined>(null);
   // const [Dateerro, setError] = useState<string | null>(null);
-  // const [deleteMessage, setDeleteMessage] = useState<string | null>(null);
+
   const [editingBook, setEditingBook] = useState<bookSchemaType | null>(null);
   const [update, setUpdate] = useState<string | null>(null);
   const [languagesList, setLanguagesList] = useState<string[]>([]);
@@ -234,14 +234,21 @@ export default function DisplayBooks() {
         title: "updated",
         description: message,
       });
-
     } catch (err) {
       handleCatchBlockError({
         err,
-        fallbackMsg: "Invalid book",
-        setterErrorMsg:  "Couldn't delete book",
+        fallbackMsg: "Couldn't delete book",
+        setterErrorMsg: "Couldn't delete book",
       });
- 
+
+      // if (err instanceof z.ZodError) {
+      //   setDeleteMessage(err.issues[0]?.message ?? "Couldn't delete book");
+      // } else if (err instanceof Error) {
+      //   setDeleteMessage(err.message);
+      // } else {
+      //   setDeleteMessage("Couldn't delete book");
+      // }
+    }
   };
 
   return (
@@ -521,4 +528,4 @@ export default function DisplayBooks() {
       </div>
     </main>
   );
-}}
+}
