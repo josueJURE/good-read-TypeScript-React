@@ -29,18 +29,10 @@ async function main() {
     trim: false,
   });
 
-  // create: {
-  //   isbn: row.isbn,
-  //   title: row.title,
-  //   author: row.author,
-  //   pageCount: Number(row.pageCount),
-  // },
-
-  for (const row of records) {
-    // const digital = row.digital.trim().toLowerCase() === "true";
+  const bookUpserts = records.map((row) => {
     const digital = row.digital.trim().toLowerCase() === "true";
 
-    await prisma.book.upsert({
+    return prisma.book.upsert({
       where: { id: Number(row.id) }, // Use a unique field to avoid duplicates
       update: { title: row.title, author: row.author },
       create: {
@@ -62,7 +54,19 @@ async function main() {
         updatedAt: date.toISOString(),
       },
     });
-  }
+  });
+
+  // Imported IDs are explicit, so advance the sequence before concurrent inserts resume.
+  await prisma.$transaction([
+    prisma.$executeRaw`LOCK TABLE public."Book" IN SHARE ROW EXCLUSIVE MODE`,
+    ...bookUpserts,
+    prisma.$queryRaw`
+      SELECT setval('public."Book_id_seq"'::regclass, books.highest_id + 1, false)
+      FROM public."Book_id_seq" AS sequence
+      CROSS JOIN (SELECT MAX("id")::bigint AS highest_id FROM public."Book") AS books
+      WHERE sequence.last_value + sequence.is_called::int <= books.highest_id
+    `,
+  ]);
 }
 main()
   .then(async () => {

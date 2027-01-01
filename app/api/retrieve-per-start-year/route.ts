@@ -4,7 +4,7 @@ import { prisma } from "@/lib/prisma";
 
 export async function GET(request: NextRequest) {
   const yearValidation = bookSchema.shape.startedReading
-    .safeParse(request.nextUrl.searchParams.get("year"));
+    .safeParse(request.nextUrl.searchParams.get("start-year"));
 
     console.log("languageValidation", yearValidation.data)
 
@@ -21,8 +21,11 @@ export async function GET(request: NextRequest) {
   try {
     const books = await prisma.book.findMany({
       
-      where: { language: yearValidation.data },
-    });
+      where: { startedReading: {
+        startsWith: yearValidation.data
+
+      },
+  }});
 
     console.log("books", books)
 

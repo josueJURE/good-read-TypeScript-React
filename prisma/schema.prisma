@@ -23,7 +23,7 @@ model Book {
   publisher       String?
   digital         Boolean
   finishedReading String? 
-  startedReading  DateTime?
+  startedReading  String?
 
   @@index([title])
   @@index([author])

@@ -15,8 +15,6 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { ChevronDownIcon } from "lucide-react";
 
-import { DropdownCheckBox } from "@/app/components/dropdown-checkbox";
-
 import { z } from "zod";
 import BookEditForm from "../components/book-edit-form";
 import { toast } from "@/components/ui/toast";
@@ -27,6 +25,7 @@ import {
   deleteBook,
   searchBox,
   getBooks,
+  retrieveBooksPerYear,
 } from "./retrieve-books-per-language";
 
 const formatter = new Intl.DateTimeFormat("en-UK", {
@@ -126,10 +125,18 @@ export default function DisplayBooks() {
     }
   };
 
-  const handleYearSelection = async () => {
-    console.log("handleYearSelection")
-
-  }
+  const handleYearSelection = async (year: string) => {
+    setError(null);
+    try {
+      setBooks(await retrieveBooksPerYear(year));
+    } catch (err) {
+      handleCatchBlockError({
+        err,
+        fallbackMsg: "Invalid book response",
+        setterErrorMsg: "Could not load books by language",
+      });
+    }
+  };
 
   const handleGenreSelect = async (genre: string) => {
     setError(null);
@@ -193,7 +200,7 @@ export default function DisplayBooks() {
         setLanguagesList(getUniqueBookValues(booksData, "language"));
         setGenreList(getUniqueBookValues(booksData, "genre"));
         const startedReadingYear = Array.from(
-          new Set(booksData.map((entry) => entry.finishedReading.slice(0, 4)))
+          new Set(booksData.map((entry) => entry.startedReading.slice(0, 4)))
         );
 
         console.log("startedReading", startedReadingYear);
@@ -282,7 +289,11 @@ export default function DisplayBooks() {
               options={genreList}
               onSelect={handleGenreSelect}
             />
-            <Dropdown label="years" options={startedReading} onSelect={handleYearSelection} />
+            <Dropdown
+              label="years"
+              options={startedReading}
+              onSelect={handleYearSelection}
+            />
             <DropdownMenu>
               <DropdownMenuTrigger className="inline-flex items-center gap-2 rounded-lg border border-zinc-200 bg-white px-4 py-2 text-sm font-medium shadow-xs hover:bg-zinc-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-500 dark:border-zinc-700 dark:bg-zinc-900 dark:hover:bg-zinc-800">
                 {format ? "Digital" : "Paper"}
