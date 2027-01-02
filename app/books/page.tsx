@@ -19,9 +19,7 @@ import { z } from "zod";
 import BookEditForm from "../components/book-edit-form";
 import { toast } from "@/components/ui/toast";
 import {
-  // retrieveBooksPerGenre,
   retrieveBooksPerLanguage,
-  retrieveBooksPerFormat,
   deleteBook,
   searchBox,
   getBooks,
@@ -156,10 +154,11 @@ export default function DisplayBooks() {
   // Argument of type 'EventTarget & HTMLInputElement' is not assignable to parameter of type 'ChangeEvent<HTMLInputElement, Element>'.
   // Type 'EventTarget & HTMLInputElement' is missing the following properties from type 'ChangeEvent<HTMLInputElement, Element>': target, nativeEvent, currentTarget, bubbles, and 10 more.
 
-  const handleBooksPerFormat = async (digital: boolean) => {
+  const handleBooksPerFormat = async (param: boolean) => {
     setError(null);
     try {
-      setBooks(await retrieveBooksPerFormat(digital));
+
+      setBooks(await fetchBooks({param, path: "/api/retrieve-per-format?digital"}))
     } catch (err) {
       handleCatchBlockError({
         err,

@@ -75,29 +75,6 @@ export const fetchBooks = async ({
   return data.books;
 };
 
-export async function retrieveBooksPerFormat(
-  digital: boolean
-): Promise<bookSchemaType[]> {
-  const response = await fetch(
-    `/api/retrieve-per-format?digital=${encodeURIComponent(digital)}`,
-    {
-      method: "GET",
-      headers: { "Content-type": "application/json" },
-    }
-  );
-
-  const data = bookSchemaResponseSchema.parse(await response.json());
-
-  if (!data.success) {
-    throw new Error(data.error);
-  }
-  if (!response.ok) {
-    throw new Error(`Response status: ${response.status}`);
-  }
-
-  return data.books;
-}
-
 export async function deleteBook(
   bookId: number | undefined
 ): Promise<{ success: true; message: string }> {
