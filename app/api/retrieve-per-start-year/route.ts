@@ -12,7 +12,7 @@ export async function GET(request: NextRequest) {
     return NextResponse.json(
       {
         success: false,
-        error: `We couldn't retrieve books for year that specific year`,
+        error: "Provide a start year",
       },
       { status: 400 }
     );

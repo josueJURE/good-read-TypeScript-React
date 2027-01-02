@@ -25,7 +25,6 @@ import {
   deleteBook,
   searchBox,
   getBooks,
-  retrieveBooksPerYear,
   fetchBooks,
 } from "./retrieve-books-per-language";
 
