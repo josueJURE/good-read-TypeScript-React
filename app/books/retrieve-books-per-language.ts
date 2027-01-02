@@ -10,24 +10,6 @@ type FetchBooksProps = {
   path: string;
 };
 
-export async function retrieveBooksPerLanguage(
-  language: string
-): Promise<bookSchemaType[]> {
-  const response = await fetch(
-    `/api/retrieve-per-language?language=${encodeURIComponent(language)}`,
-    {
-      method: "GET",
-      headers: { "Content-type": "application/json" },
-    }
-  );
-  if (!response.ok) {
-    throw new Error("something has gone wrong");
-  }
-
-  const { books }: { books: bookSchemaType[] } = await response.json();
-  return books;
-}
-
 export const retrieveBooksPerYear = async (
   year: string
 ): Promise<bookSchemaType[]> => {
@@ -46,8 +28,6 @@ export const retrieveBooksPerYear = async (
   const { books }: { books: bookSchemaType[] } = await response.json();
   return books;
 };
-
-
 
 export const fetchBooks = async ({
   param,

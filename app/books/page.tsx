@@ -19,7 +19,6 @@ import { z } from "zod";
 import BookEditForm from "../components/book-edit-form";
 import { toast } from "@/components/ui/toast";
 import {
-  retrieveBooksPerLanguage,
   deleteBook,
   searchBox,
   getBooks,
@@ -110,10 +109,12 @@ export default function DisplayBooks() {
     return window.confirm(`are you sure you want to delete this book`);
   }
 
-  const handlePerLanguageSelection = async (language: string) => {
+  const handlePerLanguageSelection = async (param: string) => {
     setError(null);
     try {
-      setBooks(await retrieveBooksPerLanguage(language));
+      setBooks(
+        await fetchBooks({ param, path: "api/retrieve-per-language?language" })
+      );
     } catch (err) {
       handleCatchBlockError({
         err,
@@ -127,7 +128,10 @@ export default function DisplayBooks() {
     setError(null);
     try {
       setBooks(
-        await fetchBooks({param, path: "/api/retrieve-per-start-year?start-year"})
+        await fetchBooks({
+          param,
+          path: "/api/retrieve-per-start-year?start-year",
+        })
       );
     } catch (err) {
       handleCatchBlockError({
@@ -141,7 +145,9 @@ export default function DisplayBooks() {
   const handleGenreSelect = async (param: string) => {
     setError(null);
     try {
-      setBooks(await fetchBooks({param, path: "/api/retrieve-per-genre?genre"}));
+      setBooks(
+        await fetchBooks({ param, path: "/api/retrieve-per-genre?genre" })
+      );
     } catch (err) {
       handleCatchBlockError({
         err,
@@ -157,8 +163,9 @@ export default function DisplayBooks() {
   const handleBooksPerFormat = async (param: boolean) => {
     setError(null);
     try {
-
-      setBooks(await fetchBooks({param, path: "/api/retrieve-per-format?digital"}))
+      setBooks(
+        await fetchBooks({ param, path: "/api/retrieve-per-format?digital" })
+      );
     } catch (err) {
       handleCatchBlockError({
         err,
