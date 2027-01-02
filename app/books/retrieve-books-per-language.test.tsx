@@ -1,7 +1,7 @@
 /** @jest-environment node */
 
 
-import { retrieveBooksPerLanguage } from "./retrieve-books-per-language";
+import { fetchBooks, retrieveBooksPerLanguage } from "./retrieve-books-per-language";
 import { expect, jest, test } from "@jest/globals";
 import { NextRequest } from "next/server";
 
@@ -47,6 +47,28 @@ test("does the function select book per language", async () => {
 });
 
 const fetchSpy = jest.spyOn(globalThis, 'fetch')
+
+test("fetchBooks preserves the API error message on a failed request", async () => {
+  fetchSpy.mockResolvedValueOnce(
+    Response.json({ success: false, error: "Provide a genre" }, { status: 400 })
+  );
+
+  await expect(fetchBooks("", "/api/retrieve-per-genre?genre")).rejects.toThrow(
+    "Provide a genre"
+  );
+});
+
+test.each([
+  ["an HTML response", "<h1>Service unavailable</h1>"],
+  ["an empty body", null],
+  ["an unexpected JSON response", JSON.stringify({ success: false })],
+])("fetchBooks falls back to the HTTP status for %s", async (_description, body) => {
+  fetchSpy.mockResolvedValueOnce(new Response(body, { status: 503 }));
+
+  await expect(
+    fetchBooks("Sports", "/api/retrieve-per-genre?genre")
+  ).rejects.toThrow("Response status: 503");
+});
 
 test("we test a function to retrieve books per language", async () => {
       fetchSpy.mockResolvedValueOnce(Response.json({

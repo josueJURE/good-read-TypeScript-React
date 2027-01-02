@@ -12,7 +12,7 @@ export async function GET(request: NextRequest) {
     return NextResponse.json(
       {
         success: false,
-        error: "Provide a language query parameter between 1 and 50 characters.",
+        error: `We couldn't retrieve books for year that specific year`,
       },
       { status: 400 }
     );

@@ -19,13 +19,14 @@ import { z } from "zod";
 import BookEditForm from "../components/book-edit-form";
 import { toast } from "@/components/ui/toast";
 import {
-  retrieveBooksPerGenre,
+  // retrieveBooksPerGenre,
   retrieveBooksPerLanguage,
   retrieveBooksPerFormat,
   deleteBook,
   searchBox,
   getBooks,
   retrieveBooksPerYear,
+  fetchBooks,
 } from "./retrieve-books-per-language";
 
 const formatter = new Intl.DateTimeFormat("en-UK", {
@@ -128,7 +129,9 @@ export default function DisplayBooks() {
   const handleYearSelection = async (year: string) => {
     setError(null);
     try {
-      setBooks(await retrieveBooksPerYear(year));
+      setBooks(
+        await fetchBooks(year, "/api/retrieve-per-start-year?start-year")
+      );
     } catch (err) {
       handleCatchBlockError({
         err,
@@ -141,7 +144,7 @@ export default function DisplayBooks() {
   const handleGenreSelect = async (genre: string) => {
     setError(null);
     try {
-      setBooks(await retrieveBooksPerGenre(genre));
+      setBooks(await fetchBooks(genre, "/api/retrieve-per-genre?genre"));
     } catch (err) {
       handleCatchBlockError({
         err,

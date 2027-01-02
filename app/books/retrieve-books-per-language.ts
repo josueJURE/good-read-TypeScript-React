@@ -1,4 +1,5 @@
 import {
+  apiErrorSchema,
   bookSchemaResponseSchema,
   type bookSchemaType,
   bookDeletionSchema,
@@ -48,23 +49,50 @@ return books;
 
 
 
-export async function retrieveBooksPerGenre(
-  genre: string
-): Promise<bookSchemaType[]> {
-  const response = await fetch(
-    `/api/retrieve-per-genre?genre=${encodeURIComponent(genre)}`
-  );
+// export async function retrieveBooksPerGenre(
+//   genre: string
+// ): Promise<bookSchemaType[]> {
+//   const response = await fetch(
+//     `/api/retrieve-per-genre?genre=${encodeURIComponent(genre)}`
+//   );
+//   const data = bookSchemaResponseSchema.parse(await response.json());
+
+//   if (!data.success) {
+//     throw new Error(data.error);
+//   }
+//   if (!response.ok) {
+//     throw new Error(`Response status: ${response.status}`);
+//   }
+
+//   return data.books;
+// }
+
+
+export const fetchBooks = async (
+  param: string,
+  path: string
+): Promise<bookSchemaType[]> => {
+  const response = await fetch(`${path}=${encodeURIComponent(param)}`);
+
+  if (!response.ok) {
+    const body = await response.json().catch(() => undefined);
+    const error = apiErrorSchema.safeParse(body);
+
+    if (error.success) {
+      throw new Error(error.data.error);
+    }
+
+    throw new Error(`Response status: ${response.status}`);
+  }
+
   const data = bookSchemaResponseSchema.parse(await response.json());
 
   if (!data.success) {
     throw new Error(data.error);
   }
-  if (!response.ok) {
-    throw new Error(`Response status: ${response.status}`);
-  }
 
   return data.books;
-}
+};
 
 export async function retrieveBooksPerFormat(
   digital: boolean
@@ -88,6 +116,8 @@ export async function retrieveBooksPerFormat(
 
   return data.books;
 }
+
+
 
 export async function deleteBook(
   bookId: number | undefined
