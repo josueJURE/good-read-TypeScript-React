@@ -1,7 +1,7 @@
 "use client";
 import Image from "next/image";
 import { useEffect, useState } from "react";
-import { bookSchemaResponseSchema, type bookSchemaType } from "../zod-schemas";
+import { type bookSchemaType } from "../zod-schemas";
 
 import { Input } from "@/components/ui/input";
 
@@ -15,8 +15,6 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { ChevronDownIcon } from "lucide-react";
 
-import { DropdownCheckBox } from "@/app/components/dropdown-checkbox";
-
 import { z } from "zod";
 import BookEditForm from "../components/book-edit-form";
 import { toast } from "@/components/ui/toast";
@@ -27,6 +25,7 @@ import {
   deleteBook,
   searchBox,
   getBooks,
+  retrieveBooksPerYear,
 } from "./retrieve-books-per-language";
 
 const formatter = new Intl.DateTimeFormat("en-UK", {
@@ -47,7 +46,7 @@ function getDaysBetweenDates(start: Date, end: Date): number {
 
 export function getUniqueBookValues(
   books: bookSchemaType[],
-  field: "language" | "genre"
+  field: "language" | "genre" | "startedReading"
 ): string[] {
   return Array.from(new Set(books.map((book) => book[field])));
 }
@@ -75,15 +74,35 @@ export default function DisplayBooks() {
 
   const [error, setError] = useState<string | null | undefined>(null);
   // const [Dateerro, setError] = useState<string | null>(null);
-  const [deleteMessage, setDeleteMessage] = useState<string | null>(null);
+
   const [editingBook, setEditingBook] = useState<bookSchemaType | null>(null);
   const [update, setUpdate] = useState<string | null>(null);
   const [languagesList, setLanguagesList] = useState<string[]>([]);
   const [genreList, setGenreList] = useState<string[]>([]);
   const [format, setFormat] = useState<boolean>(true);
   const [searchTerm, setSearchTerm] = useState("");
+  const [startedReading, setStartedReading] = useState<string[]>([]);
+  const [yearList, setYearList] = useState<string[]>([]);
 
-  console.log("format client", format);
+  type HandleCatchBlockErrorProps = {
+    err: z.ZodError | Error | unknown;
+    fallbackMsg: string;
+    setterErrorMsg: string;
+  };
+
+  const handleCatchBlockError = ({
+    err,
+    fallbackMsg,
+    setterErrorMsg,
+  }: HandleCatchBlockErrorProps): void => {
+    if (err instanceof z.ZodError) {
+      setError(err.issues[0]?.message ?? fallbackMsg);
+    } else if (err instanceof Error) {
+      setError(err.message);
+    } else {
+      setError(setterErrorMsg);
+    }
+  };
 
   function readingRate(pageCount: number, finishedReading: number): number {
     return pageCount / finishedReading;
@@ -93,18 +112,42 @@ export default function DisplayBooks() {
     return window.confirm(`are you sure you want to delete this book`);
   }
 
+  const handlePerLanguageSelection = async (language: string) => {
+    setError(null);
+    try {
+      setBooks(await retrieveBooksPerLanguage(language));
+    } catch (err) {
+      handleCatchBlockError({
+        err,
+        fallbackMsg: "Invalid book response",
+        setterErrorMsg: "Could not load books by language",
+      });
+    }
+  };
+
+  const handleYearSelection = async (year: string) => {
+    setError(null);
+    try {
+      setBooks(await retrieveBooksPerYear(year));
+    } catch (err) {
+      handleCatchBlockError({
+        err,
+        fallbackMsg: "Invalid book response",
+        setterErrorMsg: "Could not load books by language",
+      });
+    }
+  };
+
   const handleGenreSelect = async (genre: string) => {
     setError(null);
     try {
       setBooks(await retrieveBooksPerGenre(genre));
     } catch (err) {
-      setError(
-        err instanceof z.ZodError
-          ? err.issues[0]?.message ?? "Invalid book response"
-          : err instanceof Error
-          ? err.message
-          : "Could not load books by genre"
-      );
+      handleCatchBlockError({
+        err,
+        fallbackMsg: "Invalid book response",
+        setterErrorMsg: "Couldn't load books by genre",
+      });
     }
   };
 
@@ -116,9 +159,11 @@ export default function DisplayBooks() {
     try {
       setBooks(await retrieveBooksPerFormat(digital));
     } catch (err) {
-      setError(
-        err instanceof Error ? err.message : "Could not load books by format"
-      );
+      handleCatchBlockError({
+        err,
+        fallbackMsg: "Invalid book response",
+        setterErrorMsg: "Couldn't load books by format",
+      });
     }
   };
 
@@ -134,7 +179,11 @@ export default function DisplayBooks() {
       console.log("search", searchLetters);
       setBooks(dataBooks);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Couldn't find this book ");
+      handleCatchBlockError({
+        err,
+        fallbackMsg: "Invalid book response",
+        setterErrorMsg: "Couldn't find this book",
+      });
     }
   };
 
@@ -143,23 +192,32 @@ export default function DisplayBooks() {
   // Type 'ChangeEvent<HTMLInputElement, HTMLInputElement>' is not assignable to type 'string'.
 
   useEffect(() => {
-   (async () => {
+    (async () => {
       try {
         const booksData = await getBooks();
         setBooks(booksData);
         setCurrentDate(new Date());
         setLanguagesList(getUniqueBookValues(booksData, "language"));
         setGenreList(getUniqueBookValues(booksData, "genre"));
-      } catch (err) {
-        setError(
-          err instanceof z.ZodError
-            ? err.issues[0]?.message ?? "Invalid book"
-            : err instanceof Error
-            ? err.message
-            : "Could not load books"
+        const startedReadingYear = Array.from(
+          new Set(booksData.map((entry) => entry.startedReading.slice(0, 4)))
         );
+
+        console.log("startedReading", startedReadingYear);
+
+        setStartedReading(startedReadingYear);
+
+        console.log("startedReading", startedReading);
+      } catch (err) {
+        handleCatchBlockError({
+          err,
+          fallbackMsg: "Invalid book",
+          setterErrorMsg: "Could not load books",
+        });
       }
     })();
+
+    console.log("startedReading", startedReading);
 
     const clockInterval = window.setInterval(() => {
       setCurrentDate(new Date());
@@ -167,13 +225,23 @@ export default function DisplayBooks() {
     return () => window.clearInterval(clockInterval);
   }, []);
 
+  console.log("startedReading outside useEffect", startedReading);
+
   useEffect(() => {
     console.log("2nd use effect languagesList", languagesList);
-  }, [languagesList]);
+    console.log("startedReading in useEffect", startedReading);
+    const years = Array.from(
+      new Set(startedReading.map((entry) => entry.slice(0, 4)))
+    );
+
+    setYearList(years);
+
+    console.log("unique date", years);
+  }, [languagesList, startedReading]);
 
   const handleDeletion = async (bookId: number | undefined) => {
     if (bookId === undefined) {
-      setDeleteMessage("This book has no ID.");
+      setError("This book has no ID.");
       return;
     }
 
@@ -184,11 +252,16 @@ export default function DisplayBooks() {
       setBooks((currentBooks) =>
         currentBooks.filter((book) => book.id !== bookId)
       );
-      setDeleteMessage(message);
+      toast.add({
+        title: "updated",
+        description: message,
+      });
     } catch (err) {
-      setDeleteMessage(
-        err instanceof Error ? err.message : "Couldn't delete book"
-      );
+      handleCatchBlockError({
+        err,
+        fallbackMsg: "Couldn't delete book",
+        setterErrorMsg: "Couldn't delete book",
+      });
     }
   };
 
@@ -209,14 +282,17 @@ export default function DisplayBooks() {
             <Dropdown
               label="Languages"
               options={languagesList}
-              onSelect={async (language) => {
-                setBooks(await retrieveBooksPerLanguage(language));
-              }}
+              onSelect={handlePerLanguageSelection}
             />
             <Dropdown
               label="Genres"
               options={genreList}
               onSelect={handleGenreSelect}
+            />
+            <Dropdown
+              label="years"
+              options={startedReading}
+              onSelect={handleYearSelection}
             />
             <DropdownMenu>
               <DropdownMenuTrigger className="inline-flex items-center gap-2 rounded-lg border border-zinc-200 bg-white px-4 py-2 text-sm font-medium shadow-xs hover:bg-zinc-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-500 dark:border-zinc-700 dark:bg-zinc-900 dark:hover:bg-zinc-800">
@@ -465,7 +541,7 @@ export default function DisplayBooks() {
             </article>
           ))}
         </div>
-        <div>{deleteMessage}</div>
+        <div>{error}</div>
         <p role="status"></p>
         <button>Languages</button>
       </div>

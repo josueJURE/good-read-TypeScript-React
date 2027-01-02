@@ -12,8 +12,8 @@ model Book {
   title           String
   coverImageUrl   String?
   createdAt       DateTime  @default(now())
-  isbn            String    @unique
-  pageCount       Int
+  isbn            String?    @unique
+  pageCount       Int?
   updatedAt       DateTime  @updatedAt
   author          String
   description     String?
@@ -22,8 +22,8 @@ model Book {
   publishedAt     DateTime?
   publisher       String?
   digital         Boolean
-  finishedReading DateTime
-  startedReading  DateTime
+  finishedReading String? 
+  startedReading  String?
 
   @@index([title])
   @@index([author])
