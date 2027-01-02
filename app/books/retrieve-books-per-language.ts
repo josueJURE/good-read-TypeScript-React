@@ -10,25 +10,6 @@ type FetchBooksProps = {
   path: string;
 };
 
-export const retrieveBooksPerYear = async (
-  year: string
-): Promise<bookSchemaType[]> => {
-  const response = await fetch(
-    `/api/retrieve-per-start-year?start-year=${encodeURIComponent(year)}`,
-    {
-      method: "GET",
-      headers: { "Content-type": "application/json" },
-    }
-  );
-
-  if (!response.ok) {
-    throw new Error("something has gone wrong mate");
-  }
-
-  const { books }: { books: bookSchemaType[] } = await response.json();
-  return books;
-};
-
 export const fetchBooks = async ({
   param,
   path,
