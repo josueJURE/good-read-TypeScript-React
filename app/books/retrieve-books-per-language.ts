@@ -5,6 +5,11 @@ import {
   bookDeletionSchema,
 } from "../zod-schemas";
 
+type FetchBooksProps = {
+  param: string | boolean;
+  path: string;
+};
+
 export async function retrieveBooksPerLanguage(
   language: string
 ): Promise<bookSchemaType[]> {
@@ -42,10 +47,12 @@ export const retrieveBooksPerYear = async (
   return books;
 };
 
-export const fetchBooks = async (
-  param: string,
-  path: string
-): Promise<bookSchemaType[]> => {
+
+
+export const fetchBooks = async ({
+  param,
+  path,
+}: FetchBooksProps): Promise<bookSchemaType[]> => {
   const response = await fetch(`${path}=${encodeURIComponent(param)}`);
 
   if (!response.ok) {

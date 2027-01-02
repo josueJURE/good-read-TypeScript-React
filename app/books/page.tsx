@@ -125,11 +125,11 @@ export default function DisplayBooks() {
     }
   };
 
-  const handleYearSelection = async (year: string) => {
+  const handleYearSelection = async (param: string) => {
     setError(null);
     try {
       setBooks(
-        await fetchBooks(year, "/api/retrieve-per-start-year?start-year")
+        await fetchBooks({param, path: "/api/retrieve-per-start-year?start-year"})
       );
     } catch (err) {
       handleCatchBlockError({
@@ -140,10 +140,10 @@ export default function DisplayBooks() {
     }
   };
 
-  const handleGenreSelect = async (genre: string) => {
+  const handleGenreSelect = async (param: string) => {
     setError(null);
     try {
-      setBooks(await fetchBooks(genre, "/api/retrieve-per-genre?genre"));
+      setBooks(await fetchBooks({param, path: "/api/retrieve-per-genre?genre"}));
     } catch (err) {
       handleCatchBlockError({
         err,
